@@ -127,6 +127,8 @@ function humanizeError(e) {
   const m = (e && e.message) || String(e || '');
   if (e && e.name === 'PasswordException' || /encrypted|password/i.test(m)) return 'This PDF is password-protected. Remove the password first, then try again.';
   if (/Invalid PDF|Failed to parse|No PDF header|InvalidPDF|bad XRef/i.test(m) || (e && e.name === 'InvalidPDFException')) return 'This file is not a valid PDF, or it is damaged.';
+  if (/pdfjsLib is not defined|PDFLib is not defined/i.test(m)) return 'The PDF engine did not load, so the site files are incomplete. Open your-site-address/check.html to see which file is missing.';
+  if (/CMap|bcmap/i.test(m)) return 'This PDF uses a special font encoding that the web version cannot read. The Android app handles more PDFs.';
   if (/out of memory|allocation|Array buffer/i.test(m)) return 'The file is too large to process on this device. Try a smaller file or lower resolution.';
   return m || 'Something went wrong. Please try again.';
 }
