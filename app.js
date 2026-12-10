@@ -12,8 +12,8 @@ const MAX_SIDE = 8192;
 const WEBP_OK = (() => { try { return document.createElement('canvas').toDataURL('image/webp').indexOf('data:image/webp') === 0; } catch (e) { return false; } })();
 const outMime = m => (m === 'image/webp' && !WEBP_OK) ? 'image/png' : m;   // Safari cannot create WebP
 
-if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
-const PDF_OPTS = { cMapUrl: 'lib/cmaps/', cMapPacked: true, standardFontDataUrl: 'lib/standard_fonts/', isEvalSupported: false };
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+const PDF_OPTS = { cMapUrl: './cmaps/', cMapPacked: true, standardFontDataUrl: './', isEvalSupported: false };
 
 /* ---------------------------------------------------------------- icons */
 const ICONS = {
