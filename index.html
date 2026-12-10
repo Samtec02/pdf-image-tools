@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PDF Tools">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Compress, merge, split and convert PDFs and images. Private: your files never leave your phone.">
+<meta property="og:title" content="PDF &amp; Image Tools"><meta property="og:description" content="Compress, merge, split and convert PDFs and images. Your files never leave your phone.">
+<title>PDF &amp; Image Tools</title>
+<style>
+:root{
+  --bg:#f3f5fa;--card:#fff;--text:#0f172a;--muted:#64748b;--line:#e5e9f2;
+  --primary:#2563eb;--primary-d:#1d4ed8;--primary-l:#eaf1ff;
+  --ok:#047857;--ok-bg:#ecfdf5;--err:#b91c1c;--err-bg:#fef2f2;--warn:#92400e;--warn-bg:#fffbeb;
+  --r:16px;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:Roboto,"Segoe UI",system-ui,-apple-system,sans-serif;font-size:15px;
+  -webkit-text-size-adjust:100%;overscroll-behavior:none;touch-action:manipulation}
+button,input,select{font:inherit;color:inherit}
+input,select{font-size:16px}   /* 16px stops iPhone Safari zooming into fields */
+button{cursor:pointer;border:0;background:none}
+svg{display:block;flex:none}
+.hidden{display:none!important}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:var(--sat);margin:0 auto;max-width:620px;background:var(--bg)}
+@media(min-width:660px){body{background:#e6eaf3}#app{box-shadow:0 0 40px #0f172a22}}
+
+/* app bar */
+.appbar{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;background:#fff;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.3px}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#7c3aed);display:grid;place-items:center;color:#fff}
+.appbar h1{margin:0;font-size:18px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{width:44px;height:44px;margin-left:-10px;border-radius:50%;display:grid;place-items:center;color:var(--text)}
+.icon-btn:active{background:#eef1f7}
+
+/* screens */
+#screens{flex:1;position:relative;min-height:0}
+.screen{position:absolute;inset:0;overflow-y:auto;padding:16px 16px 24px;display:none;-webkit-overflow-scrolling:touch}
+.screen.active{display:block}
+.hello{margin:2px 0 14px}
+.hello h2{margin:0 0 4px;font-size:24px;letter-spacing:-.5px}
+.hello p{margin:0;color:var(--muted);line-height:1.45}
+.search{position:relative;margin:14px 0 12px}
+.search svg{position:absolute;left:14px;top:14px;color:var(--muted)}
+.search input{width:100%;height:46px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:0 14px 0 44px;outline:none}
+.search input:focus{border-color:var(--primary);box-shadow:0 0 0 3px #2563eb22}
+.chips{display:flex;gap:8px;margin-bottom:6px}
+.chip{height:36px;padding:0 16px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:600;font-size:14px;color:var(--muted)}
+.chip.on{background:var(--text);color:#fff;border-color:var(--text)}
+.sec{margin:20px 2px 10px;font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}}
+.tool{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;min-height:128px;transition:transform .12s}
+.tool:active{transform:scale(.97);background:#fafbfe}
+.tile{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:var(--tb);color:var(--tf)}
+.tool b{font-size:15px;line-height:1.2}
+.tool span{font-size:12.5px;color:var(--muted);line-height:1.35}
+.empty{text-align:center;color:var(--muted);padding:40px 20px;line-height:1.5}
+.empty svg{margin:0 auto 10px;opacity:.5}
+.tone-red{--tb:#fee2e2;--tf:#dc2626}.tone-orange{--tb:#ffedd5;--tf:#ea580c}.tone-amber{--tb:#fef3c7;--tf:#d97706}
+.tone-green{--tb:#dcfce7;--tf:#16a34a}.tone-teal{--tb:#ccfbf1;--tf:#0d9488}.tone-blue{--tb:#dbeafe;--tf:#2563eb}
+.tone-indigo{--tb:#e0e7ff;--tf:#4f46e5}.tone-purple{--tb:#f3e8ff;--tf:#9333ea}.tone-pink{--tb:#fce7f3;--tf:#db2777}
+
+/* tab bar */
+.tabbar{flex:none;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:var(--sab)}
+.tab{flex:1;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.tab.on{color:var(--primary)}
+
+/* tool screen */
+#toolScreen,#planScreen{position:absolute;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;padding-top:var(--sat);
+  transform:translateY(100%);visibility:hidden;transition:transform .26s cubic-bezier(.2,.8,.2,1),visibility 0s .26s}
+#toolScreen.open,#planScreen.open{transform:none;visibility:visible;transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+.tool-scroll{flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch}
+.tool-desc{margin:0 0 14px;color:var(--muted);line-height:1.5}
+.picker{width:100%;border:2px dashed #b7cdfa;background:#f7faff;border-radius:var(--r);padding:26px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--primary);font-weight:700}
+.picker:active{background:var(--primary-l)}
+.picker small{font-weight:500;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:14px}
+.card h4{margin:0 0 10px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.files{display:grid;gap:8px;margin-top:14px}
+.frow{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 8px 10px 12px}
+.frow .fi{width:38px;height:38px;border-radius:10px;background:var(--primary-l);color:var(--primary);display:grid;place-items:center;overflow:hidden}
+.frow .fi img{width:100%;height:100%;object-fit:cover}
+.frow .fm{flex:1;min-width:0}
+.frow .fn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow .fs{font-size:12.5px;color:var(--muted);margin-top:2px}
+.frow .fs.bad{color:var(--err)}
+.mini{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--muted)}
+.mini:active{background:#eef1f7}.mini[disabled]{opacity:.25}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.field:last-child{margin-bottom:0}
+.field>label{font-size:13.5px;font-weight:700}
+.field input[type=text],.field input[type=number],.field input[type=email],.field select{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 12px;outline:none;appearance:none;-webkit-appearance:none}
+.field select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:36px}
+.field input:focus,.field select:focus{border-color:var(--primary);box-shadow:0 0 0 3px #2563eb22}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.4}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.check{display:flex;align-items:center;gap:10px;font-weight:600;min-height:40px}
+.check input{width:20px;height:20px;accent-color:var(--primary)}
+.qchips{display:flex;gap:8px;flex-wrap:wrap}
+.qchips .chip{height:34px;padding:0 14px}
+.preview{position:relative;margin-top:14px;border-radius:var(--r);overflow:hidden;background:#e9edf5;border:1px solid var(--line);display:flex;justify-content:center}
+.preview .pv{position:relative;display:inline-block;line-height:0;max-width:100%}
+.preview img{max-width:100%;max-height:260px;display:block}
+.cropbox{position:absolute;border:2px solid #fff;outline:9999px solid rgba(15,23,42,.5);box-shadow:0 0 0 1px #2563eb;pointer-events:none}
+.tool-footer{flex:none;padding:12px 16px calc(12px + var(--sab));background:#fff;border-top:1px solid var(--line)}
+.btn{height:50px;border-radius:14px;padding:0 20px;font-weight:700;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--primary);color:#fff}
+.btn:active{background:var(--primary-d)}
+.btn[disabled]{background:#c7d2e6;color:#fff}
+.btn.block{width:100%}
+.btn.soft{background:var(--primary-l);color:var(--primary-d);height:44px;font-size:15px}
+.btn.soft:active{background:#d9e6ff}
+.prog{margin-top:14px;display:none}.prog.on{display:block}
+.prog .bar{height:8px;border-radius:99px;background:#dde3ef;overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:var(--primary);border-radius:99px;transition:width .2s}
+.prog .lbl{font-size:13px;color:var(--muted);margin-bottom:8px}
+.result{margin-top:14px;border-radius:var(--r);padding:14px;display:flex;gap:12px;line-height:1.45}
+.result.ok{background:var(--ok-bg);color:var(--ok)}.result.err{background:var(--err-bg);color:var(--err)}
+.result b{display:block;font-size:15.5px;margin-bottom:2px}
+.result .rb{flex:1;min-width:0;word-break:break-word}
+.result .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.result .note{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:13px}
+.result .acts .btn{height:40px;font-size:14px;background:#fff;color:var(--ok);border:1px solid #a7f3d0;padding:0 14px}
+
+/* recent + about */
+.list{display:grid;gap:10px}
+.rrow{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.rrow .fi{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--tb);color:var(--tf)}
+.rrow .fm{flex:1;min-width:0}.rrow .fn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rrow .fs{font-size:12.5px;color:var(--muted);margin-top:2px}
+.linkbtn{color:var(--primary);font-weight:700;padding:8px 4px}
+.head-row{display:flex;justify-content:space-between;align-items:center}
+.about h3{margin:22px 2px 8px;font-size:16px}
+.step{display:flex;gap:12px;margin-bottom:12px;align-items:flex-start;line-height:1.45}
+.step i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--primary-l);color:var(--primary);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px}
+.about details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:8px}
+.about summary{font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.about summary::-webkit-details-marker{display:none}
+.about summary::after{content:"+";color:var(--muted);font-size:20px;line-height:1}
+.about details[open] summary::after{content:"–"}
+.about details p{margin:10px 0 0;color:var(--muted);line-height:1.55}
+.privacy{display:flex;gap:12px;background:var(--ok-bg);color:var(--ok);border-radius:var(--r);padding:14px;line-height:1.45;margin-top:6px}
+.ver{text-align:center;color:var(--muted);font-size:12.5px;margin-top:24px}
+
+
+/* premium */
+#planScreen{z-index:40}
+.pill{margin-left:auto;height:32px;padding:0 14px;border-radius:999px;font-weight:800;font-size:13px;letter-spacing:.3px}
+.pill.free{background:var(--primary);color:#fff}.pill.pro{background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff}
+.tool{position:relative}.protag{position:absolute;top:12px;right:12px;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.5px;color:#b45309;background:#fef3c7;border-radius:6px;padding:3px 6px}
+.statcard{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;line-height:1.5;color:var(--muted)}.statcard b{display:block;color:var(--text);font-size:16px}
+.statcard.pro{background:linear-gradient(135deg,#fffbeb,#fff7ed);border-color:#fcd34d}.warnline{color:#b45309;font-weight:700}
+.keyline{margin-top:10px;padding-top:10px;border-top:1px dashed #fcd34d;color:var(--text)}.keyline small{color:var(--muted)}
+.ph{margin:20px 2px 10px;font-size:15px}
+.perks{list-style:none;margin:0;padding:0;display:grid;gap:8px}.perks li{display:flex;gap:10px;align-items:flex-start;line-height:1.35}.perks svg{color:var(--ok);margin-top:1px}
+.plans{display:grid;gap:10px}
+.plan{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:14px;cursor:pointer}
+.plan.on{border-color:var(--primary);background:var(--primary-l)}.plan input{accent-color:var(--primary);width:20px;height:20px;flex:none}
+.plan .pm{flex:1;min-width:0}.plan .pm b{display:inline}.plan .pm small{display:block;color:var(--muted);margin-top:2px;font-size:12.5px}
+.best{margin-left:8px;font-size:10.5px;font-weight:800;color:#047857;background:#d1fae5;border-radius:6px;padding:2px 6px;vertical-align:middle}
+.plan .pp{font-weight:800;font-size:16px;text-align:right}.plan .pp small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.demo{margin-top:12px;background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45}
+.restore{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}.restore summary{font-weight:700;cursor:pointer;margin-bottom:10px}
+.legal{margin:14px 2px 0;font-size:12.5px;color:var(--muted);line-height:1.5}.legal a{color:var(--primary)}
+.sheet{position:absolute;inset:0;z-index:70;display:flex;align-items:flex-end}
+.sheet-bg{position:absolute;inset:0;background:rgba(15,23,42,.5)}
+.sheet-card{position:relative;width:100%;background:#fff;border-radius:22px 22px 0 0;padding:22px 18px calc(18px + var(--sab));display:grid;gap:10px}
+.sheet-card h3{margin:0;font-size:19px}.sheet-card p{margin:0 0 4px;color:var(--muted);line-height:1.5}
+
+/* install banner (web) */
+.install{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 12px 12px 14px;margin:0 0 14px;line-height:1.4;font-size:14px}
+.install b{display:block}.install .btn{height:40px;font-size:14px;padding:0 14px;flex:none}.install .mini{flex:none}
+/* toast */
+#toast{position:absolute;left:16px;right:16px;bottom:calc(76px + var(--sab));z-index:60;background:#0f172a;color:#fff;border-radius:12px;padding:12px 14px;font-size:14px;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;text-align:center}
+#toast.on{opacity:1;transform:none}
+</style>
+<script src="lib/pdf.min.js"></script>
+<script src="lib/pdf-lib.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <header class="appbar">
+    <div class="brand"><div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div>PDF &amp; Image Tools</div>
+    <button class="pill free" id="proPill">Upgrade</button>
+  </header>
+
+  <div id="screens">
+    <section class="screen active" id="screen-tools">
+      <div class="hello"><h2>What would you like to do?</h2><p>Everything runs on your phone. Your files never leave your device.</p></div>
+      <div class="search"><svg id="searchIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="search" type="text" placeholder="Search tools" autocomplete="off" aria-label="Search tools"></div>
+      <div class="chips" id="chips">
+        <button class="chip on" data-g="all">All</button><button class="chip" data-g="pdf">PDF</button><button class="chip" data-g="image">Images</button>
+      </div>
+      <div id="toolGrid"></div>
+    </section>
+
+    <section class="screen" id="screen-recent">
+      <div class="head-row"><div class="hello" style="margin:0"><h2>Recent files</h2></div><button class="linkbtn hidden" id="clearRecent">Clear</button></div>
+      <p class="hint" style="margin:6px 0 14px">Files you created with this app.</p>
+      <div id="recentList" class="list"></div>
+    </section>
+
+    <section class="screen about" id="screen-about">
+      <div class="hello"><h2>About</h2><p>Fast, private PDF and image tools.</p></div>
+      <div class="privacy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><div><b>Your files stay on your phone.</b> All processing happens on your device and files are never uploaded. The only network use is checking your Premium status and paying.</div></div>
+      <h3>How it works</h3>
+      <div class="step"><i>1</i><div>Pick a tool from the Tools tab.</div></div>
+      <div class="step"><i>2</i><div>Choose your file from your phone, then adjust the options.</div></div>
+      <div class="step"><i>3</i><div id="stepSave">Tap the action button. The result is saved to <b>Downloads/PDFImageTools</b>.</div></div>
+      <div class="step"><i>4</i><div id="stepOpen">Open or share the file straight from the result card, or find it later under Recent.</div></div>
+      <h3>FAQ</h3>
+      <details><summary>What is free and what is Premium?</summary><p>Every tool works for free with daily limits on operations, file size and PDF length. Premium removes the limits and unlocks exact-size compression and ID photo tools. Tap Upgrade or PRO to see the plans.</p></details>
+      <details><summary>How do I pay?</summary><p>By card or mobile money (MTN MoMo, Telecel Cash, AirtelTigo Money). Card plans can renew automatically. Mobile money plans are prepaid passes that end on their date and can be renewed any time.</p></details>
+      <details><summary>I paid but Premium is not active</summary><p>Wait a minute and tap “I have paid – check now” on the Premium screen. If it still fails, use “Restore Premium” with your email and license key, or contact support below.</p></details>
+      <details><summary>Are my files uploaded anywhere?</summary><p>No. Files are processed on your device and the result is saved straight to your Downloads folder. Only your Premium status and payment details are exchanged with our server.</p></details>
+      <details><summary>Does Compress PDF reduce quality?</summary><p>It re-renders every page as a JPEG at the quality you choose, then rebuilds the PDF. Smaller quality means a smaller file. Text stays readable but is no longer selectable. If the PDF is already small, the result can end up larger, and the app will tell you.</p></details>
+      <details><summary>How does PDF to Word work?</summary><p>Text only extracts the text into an editable Word file; tables and multi-column layouts are not rebuilt. Visual puts each page in the document as a picture so the layout is preserved, but it cannot be edited. Hybrid includes both. Scanned PDFs have no text, so use Visual for those.</p></details>
+      <details><summary>Why can't it open my PDF?</summary><p>Password-protected PDFs cannot be processed, so remove the password first. Damaged files also fail.</p></details>
+      <div class="legal" id="aboutLegal"></div>
+      <div class="ver" id="ver"></div>
+    </section>
+  </div>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tab on" data-t="tools"><span data-i="grid"></span>Tools</button>
+    <button class="tab" data-t="recent"><span data-i="clock"></span>Recent</button>
+    <button class="tab" data-t="about"><span data-i="info"></span>About</button>
+  </nav>
+
+  <section id="toolScreen" aria-hidden="true">
+    <header class="appbar">
+      <button class="icon-btn" id="backBtn" aria-label="Back"></button>
+      <h1 id="toolTitle"></h1>
+    </header>
+    <div class="tool-scroll" id="toolScroll">
+      <p class="tool-desc" id="toolDesc"></p>
+      <div id="pickerWrap"></div>
+      <div id="fileList" class="files"></div>
+      <div id="preview"></div>
+      <div id="options"></div>
+      <div class="prog" id="prog"><div class="lbl" id="progLbl"></div><div class="bar"><i id="progBar"></i></div></div>
+      <div id="result"></div>
+      <div style="height:8px"></div>
+    </div>
+    <div class="tool-footer"><button class="btn block" id="goBtn" disabled></button></div>
+  </section>
+
+  <section id="planScreen" aria-hidden="true">
+    <header class="appbar"><button class="icon-btn" id="planBack" aria-label="Back"></button><h1>Premium</h1></header>
+    <div class="tool-scroll"><div id="planBody"></div><div class="legal" id="legal"></div><div style="height:8px"></div></div>
+    <div class="tool-footer"><button class="btn block" id="payBtn" disabled>Pay</button></div>
+  </section>
+
+  <div class="sheet hidden" id="sheet"><div class="sheet-bg"></div><div class="sheet-card"><h3>Go Premium</h3><p id="sheetMsg"></p><button class="btn block" id="sheetGo">See Premium plans</button><button class="btn soft block" id="sheetNo">Not now</button></div></div>
+
+  <div id="toast" role="status"></div>
+</div>
+<script src="config.js"></script>
+<script src="tools-extra.js"></script>
+<script src="app.js"></script>
+<script src="premium.js"></script>
+<script src="web.js"></script>
+</body>
+</html>
