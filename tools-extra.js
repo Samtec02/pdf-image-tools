@@ -166,6 +166,9 @@ async function makeIdPhoto() {
 }
 
 const TOOLS_EXTRA = [
+  { id: 'ocr-word', group: 'pdf', kind: 'pdf', premium: true, icon: 'scan', tone: 'indigo', title: 'Scanned PDF to Word', short: 'Reads scans into typed text',
+    desc: 'For PDFs made from scans or photos. Reads the pages (OCR) and types the text into a Word file you can edit. English only. Takes longer than normal conversion.',
+    cta: 'Read and convert', run: ocrToWord, options: optOcr },
   { id: 'target-pdf', group: 'pdf', kind: 'pdf', premium: true, icon: 'target', tone: 'red', title: 'PDF to exact size', short: 'Under 100 KB, 200 KB…',
     desc: 'Shrinks a PDF until it is under the size you choose. Made for job, school and exam portals with upload limits.',
     cta: 'Compress to size', run: compressPdfTarget, options: () => optTarget(200), bind: bindTarget },

@@ -43,6 +43,7 @@ const ICONS = {
   alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
   share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
   open: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/>',
+  scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/>',
   target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
@@ -74,7 +75,7 @@ const TOOLS = [
     desc: 'Convert PDF pages to JPG images. Several pages are saved together in a ZIP.',
     cta: 'Convert to JPG', run: pdfToJpg, options: optPdfJpg },
   { id: 'pdf-word', group: 'pdf', kind: 'pdf', icon: 'filetext', tone: 'indigo', title: 'PDF to Word', short: 'Create a .docx file',
-    desc: 'Create a Word document from your PDF. Choose editable text, page pictures that keep the exact layout, or both.',
+    desc: 'Creates a Word file with real text, headings, tables and pictures that you can edit. For scanned PDFs use “Scanned PDF to Word”.',
     cta: 'Convert to Word', run: pdfToWord, options: optPdfWord, bind: bindPdfWord },
 
   { id: 'compress-image', group: 'image', kind: 'image', icon: 'zap', tone: 'purple', title: 'Compress Image', short: 'Make photos smaller',
@@ -733,124 +734,6 @@ async function pdfToJpg() {
   if (items.length === 1) s = await save(new Blob([items[0].data], { type: 'image/jpeg' }), items[0].name, 'image/jpeg');
   else { setProgress(96, 'Creating ZIP…'); s = await save(zipStore(items), base + '_images.zip', 'application/zip'); }
   return { message: `Converted ${items.length} page${items.length > 1 ? 's' : ''} to JPG${items.length > 1 ? ' (ZIP file)' : ''}. ${savedMsg(s)}`, saved: s };
-}
-
-/* ---- PDF to Word ---- */
-function optPdfWord() {
-  return `<div class="field"><label for="o_mode">Output</label><select id="o_mode"><option value="text" selected>Text only (editable)</option><option value="visual">Visual (page pictures, exact layout)</option><option value="hybrid">Hybrid (picture and text)</option></select><span class="hint" id="o_modehint"></span></div>
-  <div class="field"><label for="o_dpi">Picture quality</label><select id="o_dpi">${DPI_OPTIONS('150', [['96', 'Standard (96 DPI)'], ['150', 'Good (150 DPI)'], ['200', 'High (200 DPI)']])}</select><span class="hint">Used for Visual and Hybrid.</span></div>
-  <div class="field"><label for="o_pages">Pages</label><input id="o_pages" type="text" placeholder="All pages"><span class="hint">Leave empty for every page.</span></div>`;
-}
-function bindPdfWord() {
-  const hints = { text: 'Editable text. Tables, columns and images are not rebuilt.', visual: 'Each page is inserted as a picture. Exact layout, but not editable.', hybrid: 'Each page picture followed by its extracted text.' };
-  const sel = $('o_mode'), upd = () => { $('o_modehint').textContent = hints[sel.value]; };
-  sel.addEventListener('change', upd); upd();
-}
-async function extractPageText(page) {
-  const tc = await page.getTextContent();
-  const items = tc.items.filter(it => it.str && it.str.length).map(it => ({
-    s: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0, size: Math.abs(it.transform[3]) || it.height || 10 }));
-  items.sort((a, b) => b.y - a.y || a.x - b.x);
-  const lines = [];
-  items.forEach(it => {
-    const last = lines[lines.length - 1];
-    if (last && Math.abs(last.y - it.y) <= Math.max(2, it.size * 0.5)) last.items.push(it); else lines.push({ y: it.y, items: [it] });
-  });
-  const out = lines.map(l => {
-    l.items.sort((a, b) => a.x - b.x);
-    let t = '', prev = null;
-    l.items.forEach(it => {
-      if (prev) {
-        const gap = it.x - (prev.x + prev.w);
-        if (gap > it.size * 2.5) t += '\t';
-        else if (gap > it.size * 0.15 && !/\s$/.test(t) && !/^\s/.test(it.s)) t += ' ';
-      }
-      t += it.s; prev = it;
-    });
-    return t.replace(/[ ]+$/g, '');
-  }).filter(t => t.trim());
-  // join wrapped lines into paragraphs
-  const max = Math.max(0, ...out.map(t => t.length));
-  const paras = []; let cur = '';
-  out.forEach((t, i) => {
-    cur = cur ? cur + ' ' + t.trim() : t;
-    const longLine = t.length >= max * 0.8 && !/\t/.test(t), ends = /[.!?:;”"’)]$/.test(t.trim());
-    if (!(longLine && !ends) || i === out.length - 1) { paras.push(cur); cur = ''; }
-  });
-  return paras;
-}
-async function pdfToWord() {
-  const file = state.files[0].file, mode = $('o_mode').value, dpi = parseInt($('o_dpi').value);
-  const pdf = await openPdf(file), collected = [];
-  try {
-    const pages = pagesFromInput($('o_pages').value, pdf.numPages);
-    for (let i = 0; i < pages.length; i++) {
-      setProgress(i / pages.length * 90, `Reading page ${pages[i]} (${i + 1} of ${pages.length})`); await tick();
-      const page = await pdf.getPage(pages[i]), e = { page: pages[i] };
-      if (mode !== 'text') e.image = await renderPageJpeg(page, dpi, 0.9);
-      if (mode !== 'visual') e.text = await extractPageText(page);
-      collected.push(e);
-    }
-  } finally { pdf.destroy(); }
-  let note = '';
-  if (mode !== 'visual') {
-    const chars = collected.reduce((n, e) => n + (e.text || []).join('').length, 0);
-    if (!chars) {
-      if (mode === 'text') throw new Error('No text was found. This PDF looks scanned (it contains only pictures). Use the Visual output instead.');
-      note = 'No text was found in this PDF (it looks scanned), so only page pictures were included.';
-    }
-  }
-  setProgress(95, 'Building Word file…'); await tick();
-  const blob = buildDocx(collected, mode);
-  const s = await save(blob, baseName(file.name) + '.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-  return { message: `Converted ${collected.length} page${collected.length > 1 ? 's' : ''} (${formatBytes(blob.size)}). ${savedMsg(s)}`, saved: s, note: note || (mode === 'text' ? 'Tables, columns and images are not rebuilt in Text only mode.' : '') };
-}
-
-/* ---------------------------------------------------------------- DOCX builder */
-function buildDocx(pages, mode) {
-  const enc = new TextEncoder();
-  const clean = s => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '');
-  const esc = s => clean(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const media = [], body = [];
-  let rid = 1, docPr = 1;
-  const MAXW = 6120000, MAXH = 9000000;      // EMU: 17 cm x 25 cm content area
-  const fit = (w, h) => { let W = MAXW, H = Math.round(h * MAXW / w); if (H > MAXH) { H = MAXH; W = Math.round(w * MAXH / h); } return [W, H]; };
-  const runText = line => line.split('\t').map((seg, i) => (i ? '<w:r><w:tab/></w:r>' : '') + (seg ? `<w:r><w:t xml:space="preserve">${esc(seg)}</w:t></w:r>` : '')).join('');
-  const pageBreak = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
-
-  pages.forEach((e, idx) => {
-    const last = idx === pages.length - 1;
-    if (e.image) {
-      const id = 'rIdImg' + (rid++), file = `page${e.page}.jpg`, pid = docPr++;
-      media.push({ id, file, bytes: e.image.bytes });
-      const [w, h] = fit(e.image.width, e.image.height);
-      body.push(`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${w}" cy="${h}"/><wp:docPr id="${pid}" name="Page ${e.page}" descr="PDF page ${e.page}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${pid}" name="${file}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`);
-    }
-    if (e.text && e.text.length) {
-      if (mode === 'hybrid') body.push(`<w:p><w:pPr><w:pStyle w:val="Heading3"/></w:pPr><w:r><w:t xml:space="preserve">Page ${e.page} – extracted text</w:t></w:r></w:p>`);
-      e.text.forEach(line => body.push(`<w:p>${runText(line)}</w:p>`));
-    } else if (mode === 'hybrid' && e.image) {
-      body.push('<w:p/>');
-    }
-    if (!last && mode !== 'text') body.push(pageBreak);
-    if (!last && mode === 'text') body.push('<w:p/>');
-  });
-  if (!body.length) body.push('<w:p/>');
-
-  const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
-  const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
-  const documentXml = `${H}<w:document ${NS}><w:body>${body.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
-  const stylesXml = `${H}<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:style></w:styles>`;
-  const types = `${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`;
-  const rels = `${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
-  const docRels = `${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${media.map(m => `<Relationship Id="${m.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${m.file}"/>`).join('')}</Relationships>`;
-  const files = [
-    { name: '[Content_Types].xml', data: enc.encode(types) }, { name: '_rels/.rels', data: enc.encode(rels) },
-    { name: 'word/document.xml', data: enc.encode(documentXml) }, { name: 'word/_rels/document.xml.rels', data: enc.encode(docRels) },
-    { name: 'word/styles.xml', data: enc.encode(stylesXml) }
-  ];
-  media.forEach(m => files.push({ name: 'word/media/' + m.file, data: m.bytes }));
-  return zipStore(files, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 }
 
 /* ---------------------------------------------------------------- ZIP writer (store method) */

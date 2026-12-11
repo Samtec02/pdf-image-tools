@@ -1,6 +1,6 @@
 /* Offline cache. Same-origin files only: payments and API calls always go to the network. */
-const VERSION = 'pit-a55d8d04a0-flat';
-const CORE = ['./', 'index.html', 'app.js', 'tools-extra.js', 'premium.js', 'config.js', 'web.js', 'manifest.webmanifest',
+const VERSION = 'pit-8f140b421c-flat';
+const CORE = ['./', 'index.html', 'app.js', 'tools-extra.js', 'premium.js', 'wordconv.js', 'config.js', 'web.js', 'manifest.webmanifest',
   'pdf.min.js', 'pdf.worker.min.js', 'pdf-lib.min.js', 'icon-192.png', 'favicon-32.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

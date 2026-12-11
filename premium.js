@@ -5,7 +5,7 @@
 const CFG = window.PIT_CONFIG || {};
 const FREE = Object.assign({ opsPerDay: 5, maxFileMB: 10, maxFiles: 5, maxPages: 20, premiumToolTrialsPerDay: 1 }, CFG.FREE || {});
 const DEMO = !CFG.API_BASE;
-const PAGE_TOOLS = ['compress-pdf', 'pdf-jpg', 'pdf-word', 'target-pdf'];
+const PAGE_TOOLS = ['compress-pdf', 'pdf-jpg', 'pdf-word', 'target-pdf', 'ocr-word'];
 const ent = { premium: false, plan: '', exp: 0, key: '' };   // exp = license end (ms)
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } },

@@ -1,0 +1,4 @@
+const files=['index.html','app.js','tools-extra.js','premium.js','config.js','web.js','sw.js','manifest.webmanifest','pdf.min.js','pdf.worker.min.js','pdf-lib.min.js','./LiberationSans-Regular.ttf','wordconv.js','tesseract.min.js','tess-worker.min.js','tesseract-core-simd-lstm.wasm.js','tesseract-core-lstm.wasm.js','eng.traineddata','icon-192.png','icon-512.png'];
+let bad=0;
+Promise.all(files.map(async f=>{let ok=false,why='';try{const r=await fetch(f,{cache:'no-store'});const t=r.headers.get('content-type')||'';ok=r.ok&&!(/\.(js)$/.test(f)&&t.includes('html'));if(!ok)why=r.ok?'(wrong file type)':'(HTTP '+r.status+')'}catch(e){why='(failed)'}
+ if(!ok)bad++;const li=document.createElement('li');li.className=ok?'ok':'bad';li.textContent=(ok?'OK  ':'MISSING  ')+f+' '+why;document.getElementById('l').appendChild(li)})).then(()=>{document.getElementById('sum').textContent=bad?bad+' file(s) missing. Upload them and redeploy.':'All files found. The site is complete.'});
