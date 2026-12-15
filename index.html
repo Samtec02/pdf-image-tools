@@ -176,6 +176,9 @@ svg{display:block;flex:none}
 /* install banner (web) */
 .install{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 12px 12px 14px;margin:0 0 14px;line-height:1.4;font-size:14px}
 .install b{display:block}.install .btn{height:40px;font-size:14px;padding:0 14px;flex:none}.install .mini{flex:none}
+.updnotes{margin:0 0 4px;padding-left:20px;color:var(--text);line-height:1.5}
+.updcard{display:flex;align-items:center;gap:12px;background:#fffbeb;border:1px solid #fcd34d;border-radius:var(--r);padding:12px 12px 12px 14px;margin-top:18px;line-height:1.4}
+.updcard>div{flex:1}.updcard b{display:block}.updcard span{font-size:13.5px;color:var(--muted)}.updcard .btn{height:40px;font-size:14px;padding:0 16px}
 /* toast */
 #toast{position:absolute;left:16px;right:16px;bottom:calc(76px + var(--sab));z-index:60;background:#0f172a;color:#fff;border-radius:12px;padding:12px 14px;font-size:14px;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;text-align:center}
 #toast.on{opacity:1;transform:none}
@@ -220,8 +223,9 @@ svg{display:block;flex:none}
       <details><summary>I paid but Premium is not active</summary><p>Wait a minute and tap “I have paid – check now” on the Premium screen. If it still fails, use “Restore Premium” with your email and license key, or contact support below.</p></details>
       <details><summary>Are my files uploaded anywhere?</summary><p>No. Files are processed on your device and the result is saved straight to your Downloads folder. Only your Premium status and payment details are exchanged with our server.</p></details>
       <details><summary>Does Compress PDF reduce quality?</summary><p>It re-renders every page as a JPEG at the quality you choose, then rebuilds the PDF. Smaller quality means a smaller file. Text stays readable but is no longer selectable. If the PDF is already small, the result can end up larger, and the app will tell you.</p></details>
-      <details><summary>How does PDF to Word work?</summary><p>Text only extracts the text into an editable Word file; tables and multi-column layouts are not rebuilt. Visual puts each page in the document as a picture so the layout is preserved, but it cannot be edited. Hybrid includes both. Scanned PDFs have no text, so use Visual for those.</p></details>
       <details><summary>Why can't it open my PDF?</summary><p>Password-protected PDFs cannot be processed, so remove the password first. Damaged files also fail.</p></details>
+      <div class="updcard hidden" id="updCard"><div><b>Update available</b><span id="updCardTxt"></span></div><button class="btn" id="updCardBtn">Update</button></div>
+      <button class="linkbtn hidden" id="chkUpd" style="display:block;margin:14px auto 0">Check for updates</button>
       <div class="legal" id="aboutLegal"></div>
       <div class="ver" id="ver"></div>
     </section>
@@ -259,13 +263,15 @@ svg{display:block;flex:none}
 
   <div class="sheet hidden" id="sheet"><div class="sheet-bg"></div><div class="sheet-card"><h3>Go Premium</h3><p id="sheetMsg"></p><button class="btn block" id="sheetGo">See Premium plans</button><button class="btn soft block" id="sheetNo">Not now</button></div></div>
 
+  <div class="sheet hidden" id="updSheet"><div class="sheet-bg"></div><div class="sheet-card"><h3 id="updTitle">Update available</h3><p id="updMsg"></p><ul class="updnotes" id="updNotes"></ul><p class="hint" id="updHint"></p><button class="btn block" id="updGo">Update now</button><button class="btn soft block" id="updLater">Later</button></div></div>
+
   <div id="toast" role="status"></div>
 </div>
 <script src="config.js"></script>
-<script src="wordconv.js"></script>
 <script src="tools-extra.js"></script>
 <script src="app.js"></script>
 <script src="premium.js"></script>
 <script src="web.js"></script>
+<script src="update.js"></script>
 </body>
 </html>

@@ -1,0 +1,11 @@
+{
+  "versionCode": 2,
+  "versionName": "1.1.0",
+  "required": false,
+  "apkUrl": "https://pdftools-lake.vercel.app/PDF-Image-Tools.apk",
+  "notes": [
+    "PDF to Word tools removed, so the app is smaller and simpler",
+    "The app now tells you when a new version is available",
+    "General improvements"
+  ]
+}

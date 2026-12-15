@@ -6,7 +6,22 @@
   if (IS_APP) return;
 
   /* ---- offline + fast repeat visits ---- */
-  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(reg => {
+    const announce = () => {                                   // a newer version of the site has been downloaded in the background
+      if (document.getElementById('newVer')) return;
+      const d = document.createElement('div'); d.className = 'install'; d.id = 'newVer';
+      d.style.cssText = 'position:absolute;left:12px;right:12px;bottom:calc(72px + var(--sab));z-index:65;box-shadow:0 6px 24px #0f172a33';
+      d.innerHTML = '<div style="flex:1"><b>New version available</b>Refresh to get the latest improvements.</div><button class="btn" id="newVerGo">Refresh</button>';
+      $('app').appendChild(d); $('newVerGo').onclick = () => location.reload();
+    };
+    reg.addEventListener('updatefound', () => { const nw = reg.installing; if (nw) nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) announce(); }); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    setInterval(() => reg.update().catch(() => {}), 6 * 3600e3);
+  }).catch(() => {}));
+
+  /* ---- link to the Android app (on the About screen) ---- */
+  const about = document.querySelector('#screen-about .ver');
+  if (about) { const a = document.createElement('div'); a.className = 'updcard'; a.style.background = '#eff6ff'; a.style.borderColor = '#bfdbfe'; a.innerHTML = '<div><b>Android app</b><span>Prefer an app? Download the Android version.</span></div><a class="btn" href="PDF-Image-Tools.apk" download style="text-decoration:none">Download</a>'; about.parentNode.insertBefore(a, about); }
 
   /* ---- browser back button / iPhone swipe-back closes screens instead of leaving the site ---- */
   let pushed = 0, ignore = 0;

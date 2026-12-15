@@ -74,9 +74,6 @@ const TOOLS = [
   { id: 'pdf-jpg', group: 'pdf', kind: 'pdf', icon: 'file', tone: 'blue', title: 'PDF to JPG', short: 'Pages as images',
     desc: 'Convert PDF pages to JPG images. Several pages are saved together in a ZIP.',
     cta: 'Convert to JPG', run: pdfToJpg, options: optPdfJpg },
-  { id: 'pdf-word', group: 'pdf', kind: 'pdf', icon: 'filetext', tone: 'indigo', title: 'PDF to Word', short: 'Create a .docx file',
-    desc: 'Creates a Word file with real text, headings, tables and pictures that you can edit. For scanned PDFs use “Scanned PDF to Word”.',
-    cta: 'Convert to Word', run: pdfToWord, options: optPdfWord, bind: bindPdfWord },
 
   { id: 'compress-image', group: 'image', kind: 'image', icon: 'zap', tone: 'purple', title: 'Compress Image', short: 'Make photos smaller',
     desc: 'Reduce the file size of a photo while keeping it looking good.',

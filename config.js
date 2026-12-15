@@ -22,6 +22,10 @@ window.PIT_CONFIG = {
     { id: 'pass_30',  kind: 'pass', title: 'Monthly pass', price: 15,  days: 30,  note: 'Card or mobile money' },
     { id: 'pass_365', kind: 'pass', title: 'Yearly pass',  price: 120, days: 365, note: 'Card or mobile money' }
   ],
+  /* Android app: where the app looks for a newer version. This file is created by build-web.sh and published with the website.
+     Users who have the app installed are alerted when it lists a higher versionCode than theirs. */
+  UPDATE_URL: 'https://pdftools-lake.vercel.app/version.json',
+
   /* Shown in About. Fill these in before publishing (Google Play requires a privacy policy). */
   SUPPORT_CONTACT: '',      // e.g. 'WhatsApp +233 ...' or 'support@yourdomain.com'
   PRIVACY_URL: '',
